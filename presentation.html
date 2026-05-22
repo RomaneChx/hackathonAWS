@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarbonLens — Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0f1e;
+    --green: #00ff88;
+    --green-dim: rgba(0,255,136,0.12);
+    --green-mid: rgba(0,255,136,0.35);
+    --white: #e8f0fe;
+    --muted: rgba(232,240,254,0.45);
+    --card: rgba(255,255,255,0.04);
+    --card-border: rgba(0,255,136,0.18);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--white);
+    overflow: hidden;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: .6;
+  }
+
+  /* ── SLIDES WRAPPER ── */
+  #deck {
+    width: 100vw; height: 100vh;
+    position: relative; overflow: hidden;
+  }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    padding: 6vw 8vw;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity .55s cubic-bezier(.4,0,.2,1), transform .55s cubic-bezier(.4,0,.2,1);
+    pointer-events: none;
+  }
+  .slide.active {
+    opacity: 1; transform: translateX(0);
+    pointer-events: all;
+  }
+  .slide.exit-left {
+    opacity: 0; transform: translateX(-60px);
+    transition: opacity .4s ease, transform .4s ease;
+  }
+
+  /* ── AMBIENT GLOW ── */
+  .glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+  }
+  .glow-green { background: rgba(0,255,136,.07); width: 700px; height: 700px; }
+  .glow-blue  { background: rgba(0,120,255,.06); width: 500px; height: 500px; }
+
+  /* ── GRID LINES ── */
+  .grid-lines {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,.03) 1px, transparent 1px);
+    background-size: 80px 80px;
+    pointer-events: none;
+  }
+
+  /* ── SLIDE COUNTER ── */
+  #counter {
+    position: fixed; bottom: 36px; right: 48px;
+    font-size: .78rem; letter-spacing: .15em;
+    color: var(--muted); z-index: 200;
+    font-weight: 500;
+  }
+  #counter span { color: var(--green); }
+
+  /* ── NAV BUTTONS ── */
+  .nav-btn {
+    position: fixed; top: 50%; transform: translateY(-50%);
+    width: 48px; height: 48px;
+    background: rgba(0,255,136,.08);
+    border: 1px solid var(--card-border);
+    border-radius: 50%;
+    cursor: pointer; z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .2s, border-color .2s;
+    color: var(--green);
+  }
+  .nav-btn:hover { background: rgba(0,255,136,.18); border-color: var(--green); }
+  .nav-btn svg { width: 20px; height: 20px; }
+  #btn-prev { left: 24px; }
+  #btn-next { right: 24px; }
+  .nav-btn:disabled { opacity: .2; cursor: default; }
+
+  /* ── LOGO MARK ── */
+  .logo-mark {
+    position: fixed; top: 28px; left: 40px;
+    font-size: .85rem; font-weight: 700; letter-spacing: .12em;
+    color: var(--green); z-index: 200; opacity: .7;
+  }
+
+  /* ── PROGRESS BAR ── */
+  #progress {
+    position: fixed; bottom: 0; left: 0;
+    height: 2px; background: var(--green);
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+    z-index: 200;
+    box-shadow: 0 0 12px var(--green);
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 1 — HOOK
+  ───────────────────────────────────────────── */
+  #s1 { text-align: center; }
+  #s1 .eyebrow {
+    font-size: .75rem; font-weight: 600; letter-spacing: .3em;
+    text-transform: uppercase; color: var(--green);
+    margin-bottom: 28px; opacity: .8;
+  }
+  #s1 h1 {
+    font-size: clamp(3.2rem, 7vw, 6.5rem);
+    font-weight: 700; line-height: 1.05;
+    letter-spacing: -.02em;
+    margin-bottom: 36px;
+  }
+  #s1 h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--green) 0%, #00c9ff 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-pill {
+    display: inline-block;
+    padding: 14px 32px;
+    background: var(--green-dim);
+    border: 1px solid var(--card-border);
+    border-radius: 100px;
+    font-size: clamp(1rem, 2vw, 1.4rem);
+    font-weight: 600; color: var(--green);
+    margin-bottom: 36px;
+    letter-spacing: -.01em;
+  }
+  .stat-pill small { font-weight: 400; color: var(--muted); font-size: .85em; }
+  #s1 .problem-line {
+    max-width: 620px;
+    font-size: clamp(1rem, 1.8vw, 1.25rem);
+    color: var(--muted); line-height: 1.6;
+    font-weight: 300;
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 2 — SOLUTION
+  ───────────────────────────────────────────── */
+  #s2 { text-align: center; }
+  #s2 .brand {
+    font-size: clamp(3.5rem, 8vw, 7rem);
+    font-weight: 700; letter-spacing: -.04em;
+    line-height: 1; margin-bottom: 16px;
+    color: var(--green);
+    text-shadow: 0 0 80px rgba(0,255,136,.4);
+  }
+  #s2 .tagline {
+    font-size: clamp(1rem, 2vw, 1.4rem);
+    color: var(--muted); font-weight: 300;
+    margin-bottom: 56px; letter-spacing: .02em;
+  }
+  .features-row {
+    display: flex; gap: 24px;
+    justify-content: center; flex-wrap: wrap;
+    width: 100%; max-width: 900px;
+  }
+  .feature-card {
+    flex: 1; min-width: 220px; max-width: 280px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    text-align: left;
+    transition: border-color .3s, background .3s;
+    position: relative; overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    opacity: 0; transition: opacity .3s;
+  }
+  .feature-card:hover { border-color: var(--green-mid); background: rgba(0,255,136,.06); }
+  .feature-card:hover::before { opacity: 1; }
+  .feature-icon { font-size: 2rem; margin-bottom: 14px; }
+  .feature-title {
+    font-size: .95rem; font-weight: 700;
+    color: var(--green); margin-bottom: 8px;
+    letter-spacing: -.01em;
+  }
+  .feature-desc { font-size: .82rem; color: var(--muted); line-height: 1.5; }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 3 — ARCHITECTURE
+  ───────────────────────────────────────────── */
+  #s3 { text-align: center; }
+  #s3 h2 {
+    font-size: clamp(1.8rem, 4vw, 3.2rem);
+    font-weight: 700; letter-spacing: -.03em;
+    margin-bottom: 12px;
+  }
+  #s3 .sub {
+    font-size: 1rem; color: var(--muted); margin-bottom: 52px; font-weight: 300;
+  }
+  .pipeline {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; flex-wrap: nowrap; max-width: 860px; width: 100%;
+  }
+  .aws-badge {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 10px;
+  }
+  .aws-node {
+    width: clamp(80px, 11vw, 130px);
+    padding: 16px 14px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    text-align: center;
+    transition: border-color .3s, transform .3s;
+    position: relative;
+  }
+  .aws-node:hover { border-color: var(--green); transform: translateY(-4px); }
+  .aws-node .service-icon { font-size: 1.8rem; margin-bottom: 8px; }
+  .aws-node .service-name {
+    font-size: clamp(.6rem, 1vw, .78rem);
+    font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--green);
+  }
+  .aws-node .service-label {
+    font-size: clamp(.55rem, .9vw, .7rem);
+    color: var(--muted); margin-top: 4px; font-weight: 300;
+  }
+  .aws-badge .badge-tag {
+    font-size: .65rem; padding: 3px 10px;
+    background: var(--green-dim); border: 1px solid var(--green-mid);
+    border-radius: 100px; color: var(--green); font-weight: 600;
+    letter-spacing: .06em; white-space: nowrap;
+  }
+  .arrow-connector {
+    display: flex; align-items: center;
+    color: var(--green-mid); padding: 0 8px;
+    flex-shrink: 0;
+  }
+  .arrow-connector svg { width: 36px; }
+  .key-msg {
+    margin-top: 44px;
+    font-size: clamp(.85rem, 1.5vw, 1.1rem);
+    color: var(--muted); font-weight: 300;
+    border-top: 1px solid rgba(0,255,136,.12);
+    padding-top: 28px; max-width: 640px;
+  }
+  .key-msg strong { color: var(--green); font-weight: 600; }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 4 — VISION
+  ───────────────────────────────────────────── */
+  #s4 .slide-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px; max-width: 1000px; width: 100%;
+    align-items: center;
+  }
+  #s4 .left h2 {
+    font-size: clamp(1.8rem, 3.5vw, 3rem);
+    font-weight: 700; letter-spacing: -.03em;
+    line-height: 1.15; margin-bottom: 28px;
+  }
+  #s4 .left h2 em {
+    font-style: normal; color: var(--green);
+  }
+  #s4 .future-list { list-style: none; }
+  #s4 .future-list li {
+    display: flex; align-items: flex-start; gap: 12px;
+    font-size: clamp(.82rem, 1.3vw, .98rem);
+    color: var(--muted); line-height: 1.5;
+    margin-bottom: 16px; font-weight: 300;
+  }
+  #s4 .future-list li::before {
+    content: '→'; color: var(--green);
+    font-weight: 700; flex-shrink: 0; margin-top: 2px;
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  }
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px; padding: 24px 20px;
+    text-align: center;
+    transition: border-color .3s;
+  }
+  .stat-box:hover { border-color: var(--green-mid); }
+  .stat-box.full { grid-column: span 2; }
+  .stat-number {
+    font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+    font-weight: 700; color: var(--green);
+    letter-spacing: -.03em; line-height: 1;
+    margin-bottom: 6px;
+  }
+  .stat-desc {
+    font-size: .72rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .1em;
+    font-weight: 500;
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 5 — CONCLUSION
+  ───────────────────────────────────────────── */
+  #s5 { text-align: center; }
+  #s5 .leaf { font-size: 3.5rem; margin-bottom: 28px; }
+  #s5 h2 {
+    font-size: clamp(1.8rem, 3.8vw, 3.4rem);
+    font-weight: 700; letter-spacing: -.03em;
+    line-height: 1.2; margin-bottom: 28px; max-width: 700px;
+  }
+  #s5 .closing {
+    font-size: clamp(1rem, 2vw, 1.35rem);
+    color: var(--green); font-weight: 500;
+    margin-bottom: 48px; letter-spacing: -.01em;
+  }
+  .divider { width: 48px; height: 1px; background: var(--green-mid); margin: 0 auto 32px; }
+  #s5 .team {
+    font-size: .82rem; color: var(--muted); font-weight: 300;
+    letter-spacing: .1em; text-transform: uppercase; margin-bottom: 16px;
+  }
+  #s5 .questions {
+    display: inline-block;
+    font-size: 1.5rem; font-weight: 700;
+    color: var(--white); letter-spacing: -.02em;
+    padding: 14px 40px;
+    border: 1px solid var(--card-border);
+    border-radius: 100px;
+    background: var(--green-dim);
+    transition: background .3s, border-color .3s;
+    cursor: default;
+  }
+  #s5 .questions:hover {
+    background: rgba(0,255,136,.2); border-color: var(--green);
+  }
+
+  /* Scan-line anim on s5 */
+  #s5::after {
+    content: '';
+    position: absolute; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent 0%, var(--green) 50%, transparent 100%);
+    opacity: 0.25;
+    animation: scan 4s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes scan {
+    0%   { top: 0; }
+    100% { top: 100%; }
+  }
+
+  /* ── PULSE DOT (slide 1) ── */
+  .pulse-ring {
+    position: absolute; border-radius: 50%;
+    border: 1px solid rgba(0,255,136,.25);
+    animation: pulse-out 3s ease-out infinite;
+    pointer-events: none;
+  }
+  @keyframes pulse-out {
+    0%   { transform: scale(.6); opacity: .6; }
+    100% { transform: scale(2.4); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="logo-mark">CarbonLens</div>
+<div id="counter"><span id="cur">1</span> / <span id="tot">5</span></div>
+<div id="progress"></div>
+
+<button class="nav-btn" id="btn-prev" aria-label="Précédent">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+</button>
+<button class="nav-btn" id="btn-next" aria-label="Suivant">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+</button>
+
+<div id="deck">
+
+  <!-- ══ SLIDE 1 ══ -->
+  <section class="slide active" id="s1">
+    <div class="grid-lines"></div>
+    <div class="glow glow-green" style="top:-200px;left:-200px;"></div>
+    <div class="glow glow-blue"  style="bottom:-100px;right:-100px;"></div>
+    <div class="pulse-ring" style="width:500px;height:500px;margin-left:-250px;margin-top:-250px;top:50%;left:50%;"></div>
+    <div class="pulse-ring" style="width:500px;height:500px;margin-left:-250px;margin-top:-250px;top:50%;left:50%;animation-delay:1.5s;"></div>
+
+    <p class="eyebrow">Hackathon 2025 · CarbonLens</p>
+    <h1>On code<br>dans <em>le noir</em></h1>
+    <div class="stat-pill">
+      4% des émissions mondiales de CO₂
+      <small> — autant que l'aviation civile</small>
+    </div>
+    <p class="problem-line">
+      Les développeurs n'ont <strong style="color:var(--white)">aucun feedback</strong> sur l'impact carbone de leur code.<br>
+      Ce qui n'est pas mesuré ne peut pas être amélioré.
+    </p>
+  </section>
+
+  <!-- ══ SLIDE 2 ══ -->
+  <section class="slide" id="s2">
+    <div class="grid-lines"></div>
+    <div class="glow glow-green" style="top:50%;left:50%;transform:translate(-50%,-50%);"></div>
+
+    <p class="brand">CarbonLens</p>
+    <p class="tagline">Rendre visible ce qui est invisible</p>
+
+    <div class="features-row">
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <div class="feature-title">Carbon Score 0–100</div>
+        <div class="feature-desc">Un score unique et lisible pour évaluer l'empreinte carbone d'un fichier source en un coup d'œil.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <div class="feature-title">Fonctions énergivores</div>
+        <div class="feature-desc">Identification précise des fonctions et patterns qui consomment le plus de ressources et génèrent du CO₂.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Quick wins actionnables</div>
+        <div class="feature-desc">Recommandations concrètes, priorisées par impact, pour optimiser le code immédiatement.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 3 ══ -->
+  <section class="slide" id="s3">
+    <div class="grid-lines"></div>
+    <div class="glow glow-blue" style="top:-100px;right:-100px;"></div>
+
+    <h2>Stack 100% <span style="color:var(--green)">serverless</span></h2>
+    <p class="sub">Une architecture AWS native, sans ops, déployée en minutes</p>
+
+    <div class="pipeline">
+      <div class="aws-badge">
+        <div class="aws-node">
+          <div class="service-icon">🪣</div>
+          <div class="service-name">S3</div>
+          <div class="service-label">Upload fichier</div>
+        </div>
+        <div class="badge-tag">Storage</div>
+      </div>
+
+      <div class="arrow-connector">
+        <svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <line x1="0" y1="12" x2="38" y2="12"/>
+          <polyline points="30,5 38,12 30,19"/>
+        </svg>
+      </div>
+
+      <div class="aws-badge">
+        <div class="aws-node">
+          <div class="service-icon">λ</div>
+          <div class="service-name">Lambda</div>
+          <div class="service-label">Orchestration</div>
+        </div>
+        <div class="badge-tag">Compute</div>
+      </div>
+
+      <div class="arrow-connector">
+        <svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <line x1="0" y1="12" x2="38" y2="12"/>
+          <polyline points="30,5 38,12 30,19"/>
+        </svg>
+      </div>
+
+      <div class="aws-badge">
+        <div class="aws-node">
+          <div class="service-icon">🤖</div>
+          <div class="service-name">Bedrock</div>
+          <div class="service-label">Claude Sonnet</div>
+        </div>
+        <div class="badge-tag">AI · Analyse</div>
+      </div>
+
+      <div class="arrow-connector">
+        <svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <line x1="0" y1="12" x2="38" y2="12"/>
+          <polyline points="30,5 38,12 30,19"/>
+        </svg>
+      </div>
+
+      <div class="aws-badge">
+        <div class="aws-node">
+          <div class="service-icon">📊</div>
+          <div class="service-name">Dashboard</div>
+          <div class="service-label">Score + insights</div>
+        </div>
+        <div class="badge-tag">Frontend</div>
+      </div>
+    </div>
+
+    <p class="key-msg">
+      <strong>Pas de serveur, coût quasi nul, scalable à l'infini</strong> —
+      chaque analyse est déclenchée à la demande, facturation à l'usage uniquement.
+    </p>
+  </section>
+
+  <!-- ══ SLIDE 4 ══ -->
+  <section class="slide" id="s4">
+    <div class="grid-lines"></div>
+    <div class="glow glow-green" style="bottom:-150px;left:-100px;"></div>
+
+    <div class="slide-inner">
+      <div class="left">
+        <h2>La dette carbone,<br>le prochain <em>KPI dev</em></h2>
+        <ul class="future-list">
+          <li>Intégration CI/CD pour une analyse à chaque build</li>
+          <li>Badge Carbon Score dans les PRs GitHub, visible dès la revue de code</li>
+          <li>Dashboard par équipe avec suivi de la progression dans le temps</li>
+          <li>Alertes automatiques sur les régressions d'empreinte carbone</li>
+        </ul>
+      </div>
+      <div class="right">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-number">4%</div>
+            <div class="stat-desc">émissions mondiales<br>dues au numérique</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number">×3</div>
+            <div class="stat-desc">gain possible sur<br>code optimisé</div>
+          </div>
+          <div class="stat-box full">
+            <div class="stat-number">0€</div>
+            <div class="stat-desc">coût infra au repos — pay-per-use uniquement</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 5 ══ -->
+  <section class="slide" id="s5">
+    <div class="grid-lines"></div>
+    <div class="glow glow-green" style="top:50%;left:50%;transform:translate(-50%,-50%);"></div>
+
+    <div class="leaf">🌿</div>
+    <h2>Le meilleur code est aussi <span style="color:var(--green)">responsable</span></h2>
+    <p class="closing">CarbonLens — coder avec conscience, sans friction</p>
+
+    <div class="divider"></div>
+    <p class="team">Équipe CarbonLens · Hackathon 2025</p>
+    <div class="questions">Questions&nbsp;?</div>
+  </section>
+
+</div><!-- /#deck -->
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('cur');
+  const progress = document.getElementById('progress');
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  let current = 0;
+  const total = slides.length;
+
+  document.getElementById('tot').textContent = total;
+
+  function goTo(next) {
+    if (next < 0 || next >= total || next === current) return;
+    slides[current].classList.remove('active');
+    slides[current].classList.add('exit-left');
+    setTimeout(() => slides[current].classList.remove('exit-left'), 450);
+
+    current = next;
+    slides[current].classList.add('active');
+    counter.textContent = current + 1;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    btnPrev.disabled = current === 0;
+    btnNext.disabled = current === total - 1;
+  }
+
+  btnPrev.addEventListener('click', () => goTo(current - 1));
+  btnNext.addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') goTo(current + 1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   goTo(current - 1);
+  });
+
+  // Init state
+  btnPrev.disabled = true;
+  progress.style.width = (1 / total * 100) + '%';
+</script>
+</body>
+</html>
