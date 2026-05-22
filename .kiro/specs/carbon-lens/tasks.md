@@ -6,8 +6,8 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
 
 ## Tasks
 
-- [ ] 1. Set up project structure and core data models
-  - [ ] 1.1 Create project directory structure and core data model files
+- [x] 1. Set up project structure and core data models
+  - [x] 1.1 Create project directory structure and core data model files
     - Create `lambda/` directory for Lambda function code
     - Create `frontend/` directory for static web assets
     - Create `tests/` directory for unit and property tests
@@ -15,7 +15,7 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - Create `lambda/models.py` with `ErrorResult` dataclass including `to_json()` method with ISO 8601 timestamp
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 6.4, 11.1, 11.2, 11.3, 11.4, 11.5_
 
-  - [ ] 1.2 Implement the CarbonResult validation function
+  - [x] 1.2 Implement the CarbonResult validation function
     - Create `lambda/validator.py` with `validate_carbon_result(result: dict) -> bool`
     - Validate `carbon_score` is int in [0, 100]
     - Validate `main_issues` is list of exactly 3 non-empty strings
@@ -38,7 +38,7 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - **Validates: Requirements 11.1, 11.2, 11.3**
 
 - [ ] 2. Implement JSON extraction and Bedrock integration
-  - [ ] 2.1 Implement the JSON extraction module
+  - [~] 2.1 Implement the JSON extraction module
     - Create `lambda/json_extractor.py` with `extract_json(text: str) -> dict`
     - Implement direct JSON parse attempt
     - Implement markdown code block with `json` tag extraction
@@ -61,7 +61,7 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - Verify `extract_json` raises `ValueError`
     - **Validates: Requirements 4.5**
 
-  - [ ] 2.4 Implement the Bedrock client module
+  - [~] 2.4 Implement the Bedrock client module
     - Create `lambda/bedrock_client.py` with `invoke_bedrock_analysis(code: str) -> dict`
     - Construct the carbon analysis prompt
     - Build Bedrock request body with `anthropic_version`, `max_tokens=1024`, and messages
@@ -71,11 +71,11 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - Raise appropriate errors for non-throttling failures
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 3. Checkpoint - Ensure all tests pass
+- [~] 3. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. Implement Lambda handler
-  - [ ] 4.1 Implement the main Lambda handler function
+  - [~] 4.1 Implement the main Lambda handler function
     - Create `lambda/lambda_function.py` with `lambda_handler(event, context) -> dict`
     - Parse S3 event notification to extract bucket name and object key
     - Validate key starts with `uploads/` and extract filename
@@ -119,17 +119,17 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - Test malformed Bedrock response error path
     - _Requirements: 2.3, 2.4, 2.5, 2.6, 3.4, 3.5, 3.6, 3.7_
 
-- [ ] 5. Checkpoint - Ensure all tests pass
+- [~] 5. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 6. Implement static frontend
-  - [ ] 6.1 Create the HTML structure and CSS styles
+  - [~] 6.1 Create the HTML structure and CSS styles
     - Create `frontend/index.html` with file upload form, progress spinner, result dashboard, and error display sections
     - Create `frontend/style.css` with styles for circular score indicator (green/orange/red), issues list, CO2 estimate display, quick wins cards, and responsive layout
     - Include accessibility attributes (ARIA labels, semantic HTML)
     - _Requirements: 1.1, 1.2, 1.6, 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7_
 
-  - [ ] 6.2 Implement frontend JavaScript application logic
+  - [~] 6.2 Implement frontend JavaScript application logic
     - Create `frontend/app.js` with file upload, polling, and rendering logic
     - Implement `uploadFile()`: validate file selection and size (< 100KB), PUT to S3 `uploads/` prefix
     - Implement `pollResult(filename)`: GET `results/{filename}_result.json` every 3s, max 20 attempts
@@ -151,7 +151,7 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - **Validates: Requirements 8.2, 8.3, 8.4**
 
 - [ ] 7. Implement S3 bucket configuration and IAM setup
-  - [ ] 7.1 Create S3 bucket configuration and CORS policy
+  - [~] 7.1 Create S3 bucket configuration and CORS policy
     - Create deployment configuration (e.g., `infrastructure/s3-config.json` or CloudFormation/SAM template)
     - Configure S3 static website hosting with `index.html` as index document
     - Configure bucket policy: public read for `index.html`, `style.css`, `app.js`, and `results/*`; deny public read for `uploads/`
@@ -159,7 +159,7 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - Configure CORS to allow GET and PUT from the static website origin
     - _Requirements: 10.1, 10.2, 10.4, 10.6_
 
-  - [ ] 7.2 Create Lambda IAM role and deployment configuration
+  - [~] 7.2 Create Lambda IAM role and deployment configuration
     - Create IAM role configuration with least-privilege permissions
     - Grant `s3:GetObject` on `uploads/*` prefix only
     - Grant `s3:PutObject` on `results/*` prefix only
@@ -169,7 +169,7 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - _Requirements: 10.3, 2.1_
 
 - [ ] 8. Integration wiring and final assembly
-  - [ ] 8.1 Wire frontend to use correct S3 bucket URL and finalize deployment artifacts
+  - [~] 8.1 Wire frontend to use correct S3 bucket URL and finalize deployment artifacts
     - Update `frontend/app.js` with the target S3 bucket URL for uploads and result polling
     - Ensure frontend does not contain any AWS API keys or secrets
     - Create a deployment script or README with steps to deploy frontend assets and Lambda
@@ -183,7 +183,7 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - Test error flow end-to-end
     - _Requirements: 1.1, 2.1, 6.1, 7.4_
 
-- [ ] 9. Final checkpoint - Ensure all tests pass
+- [~] 9. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
