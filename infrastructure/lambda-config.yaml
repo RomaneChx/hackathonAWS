@@ -1,0 +1,116 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  CarbonLens Lambda function deployment configuration.
+  Defines the Lambda function, IAM execution role with least-privilege permissions,
+  and S3 event notification trigger.
+
+Parameters:
+  BucketName:
+    Type: String
+    Description: Name of the S3 bucket used for uploads and results
+    Default: carbon-lens-bucket
+
+  BucketArn:
+    Type: String
+    Description: ARN of the S3 bucket used for uploads and results
+    Default: arn:aws:s3:::carbon-lens-bucket
+
+Resources:
+  # IAM Role for the Lambda function with least-privilege permissions
+  CarbonLensLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CarbonLensLambdaExecutionRole
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        # Basic Lambda execution (CloudWatch Logs)
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: CarbonLensS3Access
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Read uploaded files from uploads/ prefix only
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource: !Sub '${BucketArn}/uploads/*'
+              # Write analysis results to results/ prefix only
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                Resource: !Sub '${BucketArn}/results/*'
+        - PolicyName: CarbonLensBedrockAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Invoke Bedrock model for code analysis
+              - Effect: Allow
+                Action:
+                  - bedrock:InvokeModel
+                Resource: !Sub 'arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-sonnet-4-5-20250514'
+
+  # Lambda function definition
+  CarbonLensLambdaFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: CarbonLensAnalyzer
+      Description: Analyzes source code carbon footprint using Amazon Bedrock
+      Runtime: python3.12
+      Handler: lambda_function.lambda_handler
+      Role: !GetAtt CarbonLensLambdaRole.Arn
+      Timeout: 30
+      MemorySize: 256
+      Code:
+        S3Bucket: !Ref BucketName
+        S3Key: lambda/lambda_function.zip
+      Environment:
+        Variables:
+          BUCKET_NAME: !Ref BucketName
+          BEDROCK_MODEL_ID: anthropic.claude-sonnet-4-5-20250514
+          AWS_REGION_NAME: us-west-2
+
+  # Permission for S3 to invoke the Lambda function
+  S3InvokeLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt CarbonLensLambdaFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: s3.amazonaws.com
+      SourceArn: !Ref BucketArn
+      SourceAccount: !Ref AWS::AccountId
+
+  # S3 Bucket Notification Configuration for triggering Lambda on uploads
+  S3BucketNotification:
+    Type: AWS::S3::BucketNotification
+    DependsOn: S3InvokeLambdaPermission
+    Properties:
+      Bucket: !Ref BucketName
+      NotificationConfiguration:
+        LambdaConfigurations:
+          - Event: s3:ObjectCreated:Put
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: uploads/
+            Function: !GetAtt CarbonLensLambdaFunction.Arn
+
+Outputs:
+  LambdaFunctionArn:
+    Description: ARN of the CarbonLens Lambda function
+    Value: !GetAtt CarbonLensLambdaFunction.Arn
+
+  LambdaRoleArn:
+    Description: ARN of the Lambda execution role
+    Value: !GetAtt CarbonLensLambdaRole.Arn
+
+  LambdaFunctionName:
+    Description: Name of the Lambda function
+    Value: !Ref CarbonLensLambdaFunction

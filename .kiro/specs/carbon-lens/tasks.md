@@ -150,8 +150,8 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - Verify mapping is exhaustive and mutually exclusive
     - **Validates: Requirements 8.2, 8.3, 8.4**
 
-- [ ] 7. Implement S3 bucket configuration and IAM setup
-  - [ ] 7.1 Create S3 bucket configuration and CORS policy
+- [x] 7. Implement S3 bucket configuration and IAM setup
+  - [x] 7.1 Create S3 bucket configuration and CORS policy
     - Create deployment configuration (e.g., `infrastructure/s3-config.json` or CloudFormation/SAM template)
     - Configure S3 static website hosting with `index.html` as index document
     - Configure bucket policy: public read for `index.html`, `style.css`, `app.js`, and `results/*`; deny public read for `uploads/`
@@ -159,7 +159,7 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - Configure CORS to allow GET and PUT from the static website origin
     - _Requirements: 10.1, 10.2, 10.4, 10.6_
 
-  - [ ] 7.2 Create Lambda IAM role and deployment configuration
+  - [x] 7.2 Create Lambda IAM role and deployment configuration
     - Create IAM role configuration with least-privilege permissions
     - Grant `s3:GetObject` on `uploads/*` prefix only
     - Grant `s3:PutObject` on `results/*` prefix only
@@ -168,7 +168,7 @@ Implement CarbonLens as a serverless web application using S3 for static hosting
     - Set S3 event notification trigger for `uploads/` prefix ObjectCreated:Put events
     - _Requirements: 10.3, 2.1_
 
-- [ ] 8. Integration wiring and final assembly
+- [x] 8. Integration wiring and final assembly
   - [ ] 8.1 Wire frontend to use correct S3 bucket URL and finalize deployment artifacts
     - Update `frontend/app.js` with the target S3 bucket URL for uploads and result polling
     - Ensure frontend does not contain any AWS API keys or secrets
