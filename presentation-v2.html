@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarbonLens — Pitch Deck v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #06091a;
+    --bg-soft: #0d1228;
+    --green: #00ff88;
+    --green-dim: rgba(0,255,136,0.10);
+    --green-mid: rgba(0,255,136,0.30);
+    --green-soft: rgba(0,255,136,0.55);
+    --blue: #4cc9f0;
+    --orange: #ffb347;
+    --red: #ff5e7a;
+    --white: #eaf1ff;
+    --muted: rgba(234,241,255,0.50);
+    --muted-2: rgba(234,241,255,0.32);
+    --card: rgba(255,255,255,0.035);
+    --card-strong: rgba(255,255,255,0.06);
+    --card-border: rgba(0,255,136,0.16);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--white);
+    overflow: hidden;
+  }
+
+  code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: .55;
+  }
+
+  /* ── SLIDES WRAPPER ── */
+  #deck {
+    width: 100vw; height: 100vh;
+    position: relative; overflow: hidden;
+  }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    padding: 5vh 6vw;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity .55s cubic-bezier(.4,0,.2,1), transform .55s cubic-bezier(.4,0,.2,1);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .slide.active {
+    opacity: 1; transform: translateX(0);
+    pointer-events: all;
+  }
+  .slide.exit-left {
+    opacity: 0; transform: translateX(-60px);
+    transition: opacity .4s ease, transform .4s ease;
+  }
+
+  /* ── AMBIENT GLOW ── */
+  .glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+  }
+  .glow-green { background: rgba(0,255,136,.07); width: 700px; height: 700px; }
+  .glow-blue  { background: rgba(76,201,240,.06); width: 500px; height: 500px; }
+  .glow-orange{ background: rgba(255,179,71,.05); width: 450px; height: 450px; }
+
+  /* ── GRID LINES ── */
+  .grid-lines {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,.025) 1px, transparent 1px);
+    background-size: 80px 80px;
+    pointer-events: none;
+  }
+
+  /* ── HEADER UI ── */
+  .logo-mark {
+    position: fixed; top: 26px; left: 38px;
+    font-size: .85rem; font-weight: 700; letter-spacing: .14em;
+    color: var(--green); z-index: 200; opacity: .75;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-mark::before {
+    content: ''; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 12px var(--green);
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink { 50% { opacity: .4; } }
+
+  #counter {
+    position: fixed; bottom: 32px; right: 44px;
+    font-size: .75rem; letter-spacing: .18em;
+    color: var(--muted); z-index: 200;
+    font-weight: 500;
+  }
+  #counter span { color: var(--green); }
+
+  /* ── NAV BUTTONS ── */
+  .nav-btn {
+    position: fixed; top: 50%; transform: translateY(-50%);
+    width: 46px; height: 46px;
+    background: rgba(0,255,136,.08);
+    border: 1px solid var(--card-border);
+    border-radius: 50%;
+    cursor: pointer; z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s;
+    color: var(--green);
+  }
+  .nav-btn:hover { background: rgba(0,255,136,.18); border-color: var(--green); transform: translateY(-50%) scale(1.05); }
+  .nav-btn svg { width: 18px; height: 18px; }
+  #btn-prev { left: 22px; }
+  #btn-next { right: 22px; }
+  .nav-btn:disabled { opacity: .15; cursor: default; }
+  .nav-btn:disabled:hover { transform: translateY(-50%); background: rgba(0,255,136,.08); border-color: var(--card-border); }
+
+  /* ── PROGRESS BAR ── */
+  #progress {
+    position: fixed; bottom: 0; left: 0;
+    height: 2px; background: var(--green);
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+    z-index: 200;
+    box-shadow: 0 0 12px var(--green);
+  }
+
+  /* ── CHIP ── */
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: .7rem; font-weight: 600;
+    letter-spacing: .18em; text-transform: uppercase;
+    color: var(--green);
+    padding: 7px 14px;
+    background: var(--green-dim);
+    border: 1px solid var(--card-border);
+    border-radius: 100px;
+  }
+  .chip::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 8px var(--green);
+  }
+
+  /* ── COMMON TYPOGRAPHY ── */
+  .slide-title {
+    font-size: clamp(1.6rem, 3.2vw, 2.6rem);
+    font-weight: 700; letter-spacing: -.025em;
+    line-height: 1.1; margin-bottom: 10px;
+  }
+  .slide-title em {
+    font-style: normal; color: var(--green);
+  }
+  .slide-sub {
+    font-size: clamp(.85rem, 1.3vw, 1rem);
+    color: var(--muted); font-weight: 300;
+    margin-bottom: 36px; max-width: 700px;
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 1 — HOOK / COVER
+  ───────────────────────────────────────────── */
+  #s1 { text-align: center; }
+  #s1 .eyebrow {
+    font-size: .72rem; font-weight: 600; letter-spacing: .32em;
+    text-transform: uppercase; color: var(--green);
+    margin-bottom: 28px; opacity: .85;
+  }
+  #s1 h1 {
+    font-size: clamp(2.8rem, 6.5vw, 5.8rem);
+    font-weight: 700; line-height: 1.04;
+    letter-spacing: -.025em;
+    margin-bottom: 32px;
+  }
+  #s1 h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--green) 0%, var(--blue) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  #s1 .stat-pill {
+    display: inline-block;
+    padding: 12px 28px;
+    background: var(--green-dim);
+    border: 1px solid var(--card-border);
+    border-radius: 100px;
+    font-size: clamp(.95rem, 1.6vw, 1.2rem);
+    font-weight: 600; color: var(--green);
+    margin-bottom: 32px;
+  }
+  #s1 .stat-pill small { font-weight: 400; color: var(--muted); font-size: .82em; }
+  #s1 .problem-line {
+    max-width: 600px;
+    font-size: clamp(.95rem, 1.5vw, 1.1rem);
+    color: var(--muted); line-height: 1.6;
+    font-weight: 300;
+  }
+  #s1 .problem-line strong { color: var(--white); font-weight: 500; }
+
+  /* Pulse rings */
+  .pulse-ring {
+    position: absolute; border-radius: 50%;
+    border: 1px solid rgba(0,255,136,.2);
+    animation: pulse-out 3.5s ease-out infinite;
+    pointer-events: none;
+  }
+  @keyframes pulse-out {
+    0%   { transform: scale(.5); opacity: .55; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 2 — LE PROBLÈME (deep dive)
+  ───────────────────────────────────────────── */
+  #s2 { align-items: flex-start; padding-top: 10vh; }
+  #s2 .header { margin-bottom: 32px; }
+  #s2 .grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 36px;
+    width: 100%; max-width: 1100px;
+    align-items: center;
+  }
+  .big-stat-card {
+    background: linear-gradient(135deg, rgba(0,255,136,.08), rgba(76,201,240,.04));
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 32px;
+    position: relative; overflow: hidden;
+  }
+  .big-stat-card::after {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, var(--green-dim) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .big-stat-card .number {
+    font-size: clamp(3.5rem, 7vw, 5.5rem);
+    font-weight: 700; color: var(--green);
+    line-height: 1; letter-spacing: -.04em;
+    margin-bottom: 6px;
+  }
+  .big-stat-card .label {
+    font-size: 1rem; font-weight: 600;
+    color: var(--white); margin-bottom: 16px;
+  }
+  .big-stat-card .desc {
+    font-size: .85rem; color: var(--muted);
+    line-height: 1.6; font-weight: 300;
+  }
+  .pain-list { list-style: none; }
+  .pain-list li {
+    display: flex; gap: 14px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.05);
+    border-left: 3px solid var(--red);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 12px;
+    font-size: .88rem; line-height: 1.5;
+    color: var(--muted);
+    transition: border-color .25s, background .25s;
+  }
+  .pain-list li:hover {
+    background: var(--card-strong);
+    border-left-color: var(--green);
+  }
+  .pain-list li strong { color: var(--white); font-weight: 500; }
+  .pain-list .icon {
+    flex-shrink: 0; font-size: 1.1rem;
+    color: var(--red);
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 3 — LA SOLUTION
+  ───────────────────────────────────────────── */
+  #s3 { text-align: center; }
+  #s3 .brand {
+    font-size: clamp(3rem, 7vw, 6rem);
+    font-weight: 700; letter-spacing: -.04em;
+    line-height: 1; margin-bottom: 14px;
+    color: var(--green);
+    text-shadow: 0 0 80px rgba(0,255,136,.4);
+  }
+  #s3 .tagline {
+    font-size: clamp(.95rem, 1.7vw, 1.25rem);
+    color: var(--muted); font-weight: 300;
+    margin-bottom: 48px; letter-spacing: .01em;
+  }
+  .features-row {
+    display: flex; gap: 20px;
+    justify-content: center; flex-wrap: wrap;
+    width: 100%; max-width: 980px;
+  }
+  .feature-card {
+    flex: 1; min-width: 220px; max-width: 290px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 26px 22px;
+    text-align: left;
+    transition: border-color .3s, background .3s, transform .3s;
+    position: relative; overflow: hidden;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    opacity: 0; transition: opacity .3s;
+  }
+  .feature-card:hover {
+    border-color: var(--green-mid);
+    background: rgba(0,255,136,.05);
+    transform: translateY(-4px);
+  }
+  .feature-card:hover::before { opacity: 1; }
+  .feature-icon {
+    font-size: 1.8rem; margin-bottom: 14px;
+    display: inline-flex; width: 44px; height: 44px;
+    align-items: center; justify-content: center;
+    background: var(--green-dim);
+    border-radius: 12px;
+  }
+  .feature-title {
+    font-size: .95rem; font-weight: 700;
+    color: var(--green); margin-bottom: 8px;
+    letter-spacing: -.005em;
+  }
+  .feature-desc {
+    font-size: .82rem; color: var(--muted);
+    line-height: 1.55; font-weight: 300;
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 4 — DEMO / USER FLOW
+  ───────────────────────────────────────────── */
+  #s4 { align-items: flex-start; padding-top: 9vh; }
+  #s4 .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    width: 100%; max-width: 1100px;
+  }
+  .flow-step {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.05);
+    border-radius: 14px;
+    padding: 22px 20px;
+    position: relative;
+    transition: border-color .3s, background .3s;
+  }
+  .flow-step:hover {
+    border-color: var(--green-mid);
+    background: var(--card-strong);
+  }
+  .flow-step .step-num {
+    font-size: .7rem; font-weight: 700;
+    color: var(--green); letter-spacing: .15em;
+    margin-bottom: 12px;
+  }
+  .flow-step .step-icon {
+    font-size: 1.5rem; margin-bottom: 12px;
+    display: block;
+  }
+  .flow-step h4 {
+    font-size: .92rem; font-weight: 600;
+    color: var(--white); margin-bottom: 8px;
+    letter-spacing: -.005em;
+  }
+  .flow-step p {
+    font-size: .78rem; color: var(--muted);
+    line-height: 1.55; font-weight: 300;
+  }
+  .flow-step .timer {
+    margin-top: 14px;
+    display: inline-block;
+    font-size: .68rem; padding: 4px 10px;
+    background: var(--green-dim); border-radius: 100px;
+    color: var(--green); font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: .04em;
+  }
+  .demo-mock {
+    margin-top: 36px;
+    width: 100%; max-width: 1100px;
+    display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px;
+  }
+  .mock-window {
+    background: var(--bg-soft);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .mock-bar {
+    background: rgba(0,0,0,.3);
+    padding: 9px 14px;
+    display: flex; gap: 6px; align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,.05);
+  }
+  .mock-bar .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: rgba(255,255,255,.15);
+  }
+  .mock-bar .url {
+    margin-left: 14px; font-size: .7rem;
+    color: var(--muted-2);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .mock-content {
+    padding: 18px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem; line-height: 1.7;
+    color: var(--muted);
+  }
+  .mock-content .key { color: var(--blue); }
+  .mock-content .val-num { color: var(--orange); }
+  .mock-content .val-str { color: var(--green); }
+  .score-vis {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 22px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 12px;
+  }
+  .score-circle {
+    width: 110px; height: 110px;
+    border-radius: 50%;
+    background: conic-gradient(var(--orange) 0% 72%, rgba(255,255,255,.06) 72% 100%);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .score-circle::after {
+    content: ''; position: absolute;
+    inset: 8px; border-radius: 50%;
+    background: var(--bg-soft);
+  }
+  .score-circle .num {
+    position: relative; z-index: 1;
+    font-size: 2rem; font-weight: 700;
+    color: var(--orange); letter-spacing: -.03em;
+  }
+  .score-vis .label {
+    font-size: .72rem; letter-spacing: .15em;
+    color: var(--muted); text-transform: uppercase;
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 5 — ARCHITECTURE
+  ───────────────────────────────────────────── */
+  #s5 { text-align: center; }
+  .pipeline {
+    display: flex; align-items: center; justify-content: center;
+    gap: 0; flex-wrap: nowrap; max-width: 920px; width: 100%;
+    margin-bottom: 30px;
+  }
+  .aws-badge {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 10px;
+  }
+  .aws-node {
+    width: clamp(85px, 12vw, 135px);
+    padding: 16px 14px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    text-align: center;
+    transition: all .3s;
+  }
+  .aws-node:hover { border-color: var(--green); transform: translateY(-4px); background: var(--card-strong); }
+  .aws-node .service-icon { font-size: 1.7rem; margin-bottom: 8px; }
+  .aws-node .service-name {
+    font-size: clamp(.62rem, 1vw, .78rem);
+    font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--green);
+  }
+  .aws-node .service-label {
+    font-size: clamp(.55rem, .85vw, .68rem);
+    color: var(--muted); margin-top: 4px; font-weight: 300;
+  }
+  .aws-badge .badge-tag {
+    font-size: .6rem; padding: 3px 10px;
+    background: var(--green-dim); border: 1px solid var(--green-mid);
+    border-radius: 100px; color: var(--green); font-weight: 600;
+    letter-spacing: .06em; white-space: nowrap;
+  }
+  .arrow-connector {
+    color: var(--green-mid); padding: 0 6px;
+    flex-shrink: 0;
+  }
+  .arrow-connector svg { width: 32px; }
+  .arch-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px; max-width: 920px; width: 100%;
+    margin-top: 20px;
+  }
+  .meta-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: left;
+    transition: border-color .3s;
+  }
+  .meta-card:hover { border-color: var(--green-mid); }
+  .meta-card .label {
+    font-size: .68rem; letter-spacing: .12em;
+    color: var(--green); text-transform: uppercase;
+    font-weight: 700; margin-bottom: 6px;
+  }
+  .meta-card .val {
+    font-size: .85rem; color: var(--white);
+    font-weight: 500; margin-bottom: 4px;
+  }
+  .meta-card .sub {
+    font-size: .72rem; color: var(--muted);
+    line-height: 1.4; font-weight: 300;
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 6 — IA SOUS LE CAPOT
+  ───────────────────────────────────────────── */
+  #s6 { align-items: flex-start; padding-top: 9vh; }
+  #s6 .grid {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 32px;
+    width: 100%; max-width: 1100px;
+  }
+  #s6 .left h3 {
+    font-size: 1rem; font-weight: 600;
+    color: var(--green); margin-bottom: 14px;
+    letter-spacing: .04em;
+  }
+  .prompt-block {
+    background: var(--bg-soft);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .76rem; line-height: 1.7;
+    color: var(--muted);
+    position: relative; overflow: hidden;
+  }
+  .prompt-block::before {
+    content: 'PROMPT';
+    position: absolute; top: 12px; right: 14px;
+    font-size: .58rem; letter-spacing: .15em;
+    color: var(--green); font-weight: 700;
+    background: var(--green-dim); padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .prompt-block .hl { color: var(--green); }
+  .prompt-block .hl-blue { color: var(--blue); }
+  .ia-points {
+    list-style: none;
+  }
+  .ia-points li {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.05);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    transition: border-color .25s, background .25s;
+  }
+  .ia-points li:hover {
+    border-color: var(--green-mid);
+    background: var(--card-strong);
+  }
+  .ia-points h4 {
+    font-size: .9rem; font-weight: 600;
+    color: var(--white); margin-bottom: 6px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ia-points h4 .em { font-size: 1.1rem; }
+  .ia-points p {
+    font-size: .8rem; color: var(--muted);
+    line-height: 1.55; font-weight: 300;
+  }
+  .ia-points code {
+    font-size: .76rem; color: var(--green);
+    background: var(--green-dim);
+    padding: 1px 6px; border-radius: 3px;
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 7 — LE CARBON SCORE (méthodologie)
+  ───────────────────────────────────────────── */
+  #s7 { align-items: flex-start; padding-top: 8vh; }
+  #s7 .score-zones {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px; width: 100%; max-width: 1000px;
+    margin-bottom: 28px;
+  }
+  .zone {
+    border-radius: 14px;
+    padding: 22px;
+    border: 1px solid;
+    position: relative; overflow: hidden;
+  }
+  .zone-green  { background: rgba(0,255,136,.06); border-color: rgba(0,255,136,.3); }
+  .zone-orange { background: rgba(255,179,71,.06); border-color: rgba(255,179,71,.3); }
+  .zone-red    { background: rgba(255,94,122,.06); border-color: rgba(255,94,122,.3); }
+  .zone .range {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem; letter-spacing: .1em;
+    margin-bottom: 14px; font-weight: 600;
+  }
+  .zone-green .range  { color: var(--green); }
+  .zone-orange .range { color: var(--orange); }
+  .zone-red .range    { color: var(--red); }
+  .zone h4 {
+    font-size: 1.05rem; font-weight: 700;
+    color: var(--white); margin-bottom: 8px;
+  }
+  .zone p {
+    font-size: .8rem; color: var(--muted);
+    line-height: 1.55; font-weight: 300;
+  }
+  .zone .indicator {
+    width: 36px; height: 36px; border-radius: 50%;
+    margin-bottom: 14px;
+    border: 2px solid;
+    background: rgba(255,255,255,.05);
+  }
+  .zone-green .indicator  { border-color: var(--green); box-shadow: 0 0 16px rgba(0,255,136,.4); }
+  .zone-orange .indicator { border-color: var(--orange); box-shadow: 0 0 16px rgba(255,179,71,.4); }
+  .zone-red .indicator    { border-color: var(--red); box-shadow: 0 0 16px rgba(255,94,122,.4); }
+
+  .scoring-criteria {
+    width: 100%; max-width: 1000px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 20px 24px;
+  }
+  .scoring-criteria h4 {
+    font-size: .8rem; letter-spacing: .12em;
+    color: var(--green); text-transform: uppercase;
+    font-weight: 700; margin-bottom: 14px;
+  }
+  .crit-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .crit {
+    font-size: .76rem; color: var(--muted);
+    line-height: 1.55; font-weight: 300;
+    padding-left: 14px; border-left: 2px solid var(--green-mid);
+  }
+  .crit strong { color: var(--white); font-weight: 500; display: block; margin-bottom: 4px; font-size: .82rem; }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 8 — VISION / ROADMAP
+  ───────────────────────────────────────────── */
+  #s8 .slide-inner {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 50px; max-width: 1080px; width: 100%;
+    align-items: center;
+  }
+  #s8 .left h2 {
+    font-size: clamp(1.7rem, 3.4vw, 2.8rem);
+    font-weight: 700; letter-spacing: -.025em;
+    line-height: 1.15; margin-bottom: 24px;
+  }
+  #s8 .left h2 em { font-style: normal; color: var(--green); }
+  #s8 .left .intro {
+    font-size: .9rem; color: var(--muted);
+    line-height: 1.6; margin-bottom: 24px;
+    font-weight: 300;
+  }
+  .roadmap-list { list-style: none; }
+  .roadmap-list li {
+    display: flex; align-items: flex-start; gap: 14px;
+    font-size: .85rem;
+    color: var(--muted); line-height: 1.5;
+    margin-bottom: 14px; font-weight: 300;
+  }
+  .roadmap-list li::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); margin-top: 8px;
+    flex-shrink: 0; box-shadow: 0 0 8px var(--green);
+  }
+  .roadmap-list li strong { color: var(--white); font-weight: 500; }
+  .stats-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  }
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 14px; padding: 22px 18px;
+    text-align: center;
+    transition: border-color .3s;
+  }
+  .stat-box:hover { border-color: var(--green-mid); }
+  .stat-box.full { grid-column: span 2; }
+  .stat-number {
+    font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+    font-weight: 700; color: var(--green);
+    letter-spacing: -.03em; line-height: 1;
+    margin-bottom: 6px;
+  }
+  .stat-desc {
+    font-size: .7rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .1em;
+    font-weight: 500;
+  }
+
+  /* ─────────────────────────────────────────────
+     SLIDE 9 — CONCLUSION
+  ───────────────────────────────────────────── */
+  #s9 { text-align: center; }
+  #s9 .leaf { font-size: 3.2rem; margin-bottom: 24px; }
+  #s9 h2 {
+    font-size: clamp(1.7rem, 3.5vw, 3rem);
+    font-weight: 700; letter-spacing: -.025em;
+    line-height: 1.2; margin-bottom: 20px; max-width: 720px;
+  }
+  #s9 h2 em { font-style: normal; color: var(--green); }
+  #s9 .closing {
+    font-size: clamp(.95rem, 1.7vw, 1.2rem);
+    color: var(--muted); font-weight: 300;
+    margin-bottom: 36px; max-width: 540px;
+  }
+  .divider { width: 48px; height: 1px; background: var(--green-mid); margin: 0 auto 28px; }
+  #s9 .team {
+    font-size: .78rem; color: var(--muted); font-weight: 300;
+    letter-spacing: .12em; text-transform: uppercase; margin-bottom: 18px;
+  }
+  #s9 .questions {
+    display: inline-block;
+    font-size: 1.4rem; font-weight: 700;
+    color: var(--white); letter-spacing: -.02em;
+    padding: 14px 38px;
+    border: 1px solid var(--card-border);
+    border-radius: 100px;
+    background: var(--green-dim);
+    transition: all .3s;
+    cursor: default;
+  }
+  #s9 .questions:hover {
+    background: rgba(0,255,136,.2); border-color: var(--green);
+    transform: translateY(-2px);
+  }
+  #s9::after {
+    content: '';
+    position: absolute; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent 0%, var(--green) 50%, transparent 100%);
+    opacity: 0.25;
+    animation: scan 4s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes scan {
+    0%   { top: 0; }
+    100% { top: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="logo-mark">CarbonLens</div>
+<div id="counter"><span id="cur">1</span> / <span id="tot">9</span></div>
+<div id="progress"></div>
+
+<button class="nav-btn" id="btn-prev" aria-label="Précédent">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+</button>
+<button class="nav-btn" id="btn-next" aria-label="Suivant">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+</button>
+
+<div id="deck">
+
+  <!-- ══ SLIDE 1 — HOOK ══ -->
+  <section class="slide active" id="s1">
+    <div class="grid-lines"></div>
+    <div class="glow glow-green" style="top:-200px;left:-200px;"></div>
+    <div class="glow glow-blue"  style="bottom:-100px;right:-100px;"></div>
+    <div class="pulse-ring" style="width:500px;height:500px;margin-left:-250px;margin-top:-250px;top:50%;left:50%;"></div>
+    <div class="pulse-ring" style="width:500px;height:500px;margin-left:-250px;margin-top:-250px;top:50%;left:50%;animation-delay:1.7s;"></div>
+
+    <p class="eyebrow">Hackathon AWS · 2025</p>
+    <h1>On code<br>dans <em>le noir</em></h1>
+    <div class="stat-pill">
+      4% des émissions mondiales de CO₂ &nbsp;<small>— autant que l'aviation civile</small>
+    </div>
+    <p class="problem-line">
+      Les développeurs n'ont <strong>aucun feedback</strong> sur l'impact carbone de leur code.<br>
+      Ce qui n'est pas mesuré ne peut pas être amélioré.
+    </p>
+  </section>
+
+  <!-- ══ SLIDE 2 — LE PROBLÈME (deep dive) ══ -->
+  <section class="slide" id="s2">
+    <div class="grid-lines"></div>
+    <div class="glow glow-orange" style="top:-150px;right:-100px;"></div>
+
+    <div class="header">
+      <span class="chip">Le problème</span>
+      <h2 class="slide-title" style="margin-top:14px;">Le numérique pollue, et <em>personne ne le voit</em></h2>
+      <p class="slide-sub">L'empreinte carbone du code est invisible : pas d'outil, pas de métrique, pas de feedback. Les bonnes pratiques d'éco-conception restent abstraites tant qu'elles ne sont pas mesurées.</p>
+    </div>
+
+    <div class="grid">
+      <div class="big-stat-card">
+        <div class="number">+8%</div>
+        <div class="label">par an : la croissance des émissions du numérique</div>
+        <div class="desc">À ce rythme, le secteur IT pourrait représenter <strong style="color:var(--white)">8% des émissions mondiales d'ici 2030</strong>. La majorité provient de l'usage : datacenters, requêtes, calculs inutiles. Et tout part du code.</div>
+      </div>
+
+      <ul class="pain-list">
+        <li>
+          <span class="icon">▼</span>
+          <span><strong>Aucune visibilité</strong> sur l'impact d'une fonction, d'une boucle, d'une requête. Les devs codent à l'aveugle.</span>
+        </li>
+        <li>
+          <span class="icon">▼</span>
+          <span>Les outils existants sont <strong>trop complexes</strong> (audits, profilers infra) et hors du workflow quotidien des développeurs.</span>
+        </li>
+        <li>
+          <span class="icon">▼</span>
+          <span>Les <strong>bonnes pratiques restent théoriques</strong> sans métrique pour les valider concrètement sur du vrai code.</span>
+        </li>
+        <li>
+          <span class="icon">▼</span>
+          <span>La dette carbone s'accumule en silence dans les projets, comme une dette technique <strong>invisible</strong>.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 3 — LA SOLUTION ══ -->
+  <section class="slide" id="s3">
+    <div class="grid-lines"></div>
+    <div class="glow glow-green" style="top:50%;left:50%;transform:translate(-50%,-50%);"></div>
+
+    <span class="chip">Notre solution</span>
+    <p class="brand" style="margin-top:18px;">CarbonLens</p>
+    <p class="tagline">Rendre visible ce qui est invisible — un score carbone IA pour chaque fichier de code</p>
+
+    <div class="features-row">
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <div class="feature-title">Carbon Score 0–100</div>
+        <div class="feature-desc">Un indicateur unique, lisible et coloré (vert/orange/rouge) qui résume l'empreinte carbone d'un fichier source en un coup d'œil.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔍</div>
+        <div class="feature-title">Issues détectées</div>
+        <div class="feature-desc">L'IA identifie les 3 patterns les plus énergivores : algos non optimaux, requêtes redondantes, fuites mémoire, mauvaise complexité.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <div class="feature-title">Quick wins concrets</div>
+        <div class="feature-desc">2 recommandations actionnables, classées par impact, pour réduire l'empreinte du code immédiatement — sans réécriture totale.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 4 — DEMO / USER FLOW ══ -->
+  <section class="slide" id="s4">
+    <div class="grid-lines"></div>
+    <div class="glow glow-blue" style="top:-100px;left:-100px;"></div>
+
+    <span class="chip">Comment ça marche</span>
+    <h2 class="slide-title" style="margin-top:12px;">De l'upload au dashboard, en <em>moins d'une minute</em></h2>
+    <p class="slide-sub">Une expérience pensée pour le développeur : zéro config, zéro install, juste un fichier à déposer.</p>
+
+    <div class="flow-grid">
+      <div class="flow-step">
+        <div class="step-num">01 — UPLOAD</div>
+        <span class="step-icon">📤</span>
+        <h4>Le dev dépose son fichier</h4>
+        <p>Drag & drop d'un fichier source (.py, .js, .java, etc.) dans l'interface web. Limite 100 KB pour rester pertinent et rapide.</p>
+        <span class="timer">~ instant</span>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">02 — TRIGGER</div>
+        <span class="step-icon">⚡</span>
+        <h4>S3 déclenche Lambda</h4>
+        <p>L'upload sur S3 émet un event <code style="font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--green);">ObjectCreated</code> qui invoque automatiquement la Lambda d'analyse.</p>
+        <span class="timer">&lt; 200 ms</span>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">03 — ANALYSE</div>
+        <span class="step-icon">🤖</span>
+        <h4>Bedrock + Claude Sonnet</h4>
+        <p>Le code est envoyé à Claude qui analyse les patterns énergivores et retourne un JSON structuré : score, issues, CO₂, quick wins.</p>
+        <span class="timer">3 – 8 s</span>
+      </div>
+      <div class="flow-step">
+        <div class="step-num">04 — RENDU</div>
+        <span class="step-icon">📊</span>
+        <h4>Dashboard interactif</h4>
+        <p>Le frontend poll les résultats sur S3 et affiche un dashboard visuel : score coloré, liste d'issues, estimation CO₂, recommandations.</p>
+        <span class="timer">&lt; 1 s</span>
+      </div>
+    </div>
+
+    <div class="demo-mock">
+      <div class="mock-window">
+        <div class="mock-bar">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+          <span class="url">results/fibonacci.py_result.json</span>
+        </div>
+        <div class="mock-content">
+{<br>
+&nbsp;&nbsp;<span class="key">"carbon_score"</span>: <span class="val-num">72</span>,<br>
+&nbsp;&nbsp;<span class="key">"main_issues"</span>: [<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="val-str">"Récursion exponentielle O(2^n)"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="val-str">"Pas de mémoïsation"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="val-str">"Stack frames excessives"</span><br>
+&nbsp;&nbsp;],<br>
+&nbsp;&nbsp;<span class="key">"estimated_co2"</span>: <span class="val-str">"~0.5g / 1k calls"</span>,<br>
+&nbsp;&nbsp;<span class="key">"quick_wins"</span>: [<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="val-str">"Utiliser @lru_cache"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="val-str">"Approche itérative O(n)"</span><br>
+&nbsp;&nbsp;]<br>
+}
+        </div>
+      </div>
+      <div class="score-vis">
+        <div class="score-circle">
+          <span class="num">72</span>
+        </div>
+        <div class="label">Carbon Score · Élevé</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 5 — ARCHITECTURE ══ -->
+  <section class="slide" id="s5">
+    <div class="grid-lines"></div>
+    <div class="glow glow-blue" style="top:-100px;right:-100px;"></div>
+
+    <span class="chip">Architecture</span>
+    <h2 class="slide-title" style="margin-top:12px;">Stack 100% <em>serverless</em></h2>
+    <p class="slide-sub">Une architecture AWS native, sans ops, scalable à zéro et à l'infini, déployée en quelques minutes.</p>
+
+    <div class="pipeline">
+      <div class="aws-badge">
+        <div class="aws-node">
+          <div class="service-icon">🪣</div>
+          <div class="service-name">S3</div>
+          <div class="service-label">Upload + hosting</div>
+        </div>
+        <div class="badge-tag">Storage</div>
+      </div>
+
+      <div class="arrow-connector">
+        <svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <line x1="0" y1="12" x2="38" y2="12"/>
+          <polyline points="30,5 38,12 30,19"/>
+        </svg>
+      </div>
+
+      <div class="aws-badge">
+        <div class="aws-node">
+          <div class="service-icon">λ</div>
+          <div class="service-name">Lambda</div>
+          <div class="service-label">Python 3.12</div>
+        </div>
+        <div class="badge-tag">Compute</div>
+      </div>
+
+      <div class="arrow-connector">
+        <svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <line x1="0" y1="12" x2="38" y2="12"/>
+          <polyline points="30,5 38,12 30,19"/>
+        </svg>
+      </div>
+
+      <div class="aws-badge">
+        <div class="aws-node">
+          <div class="service-icon">🤖</div>
+          <div class="service-name">Bedrock</div>
+          <div class="service-label">Claude Sonnet</div>
+        </div>
+        <div class="badge-tag">AI · Analyse</div>
+      </div>
+
+      <div class="arrow-connector">
+        <svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <line x1="0" y1="12" x2="38" y2="12"/>
+          <polyline points="30,5 38,12 30,19"/>
+        </svg>
+      </div>
+
+      <div class="aws-badge">
+        <div class="aws-node">
+          <div class="service-icon">📊</div>
+          <div class="service-name">Frontend</div>
+          <div class="service-label">HTML/JS sur S3</div>
+        </div>
+        <div class="badge-tag">UI</div>
+      </div>
+    </div>
+
+    <div class="arch-meta">
+      <div class="meta-card">
+        <div class="label">Sécurité</div>
+        <div class="val">IAM least-privilege</div>
+        <div class="sub">Lambda n'a accès qu'à <code>uploads/</code> en lecture et <code>results/</code> en écriture.</div>
+      </div>
+      <div class="meta-card">
+        <div class="label">Coût</div>
+        <div class="val">≈ 0 € au repos</div>
+        <div class="sub">Facturation à l'usage uniquement. Pas d'instance allumée en permanence.</div>
+      </div>
+      <div class="meta-card">
+        <div class="label">Scalabilité</div>
+        <div class="val">Auto-scale natif</div>
+        <div class="sub">S3 et Lambda absorbent les pics sans config — de 1 à 10 000 analyses simultanées.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 6 — IA SOUS LE CAPOT ══ -->
+  <section class="slide" id="s6">
+    <div class="grid-lines"></div>
+    <div class="glow glow-green" style="bottom:-150px;right:-100px;"></div>
+
+    <span class="chip">Sous le capot</span>
+    <h2 class="slide-title" style="margin-top:12px;">L'IA qui <em>lit votre code</em></h2>
+    <p class="slide-sub">On ne réinvente pas l'analyse statique : on délègue à un modèle de langage qui comprend la sémantique du code, pas juste sa syntaxe.</p>
+
+    <div class="grid">
+      <div class="left">
+        <h3>Le prompt qu'on envoie à Claude</h3>
+        <div class="prompt-block">
+Analyze this code and return ONLY a JSON with:<br>
+&nbsp;&nbsp;- <span class="hl">carbon_score</span>: number from 0 to 100<br>
+&nbsp;&nbsp;- <span class="hl">main_issues</span>: array of 3 strings<br>
+&nbsp;&nbsp;- <span class="hl">estimated_co2</span>: short string<br>
+&nbsp;&nbsp;- <span class="hl">quick_wins</span>: array of 2 strings<br>
+<br>
+Code: <span class="hl-blue">{source_code}</span>
+        </div>
+        <p style="font-size:.78rem;color:var(--muted);line-height:1.6;margin-top:14px;font-weight:300;">
+          Modèle : <code style="color:var(--green);">claude-sonnet-4-5</code> · 1024 tokens max · région <code style="color:var(--green);">us-west-2</code>
+        </p>
+      </div>
+
+      <div class="right">
+        <ul class="ia-points">
+          <li>
+            <h4><span class="em">🧠</span> Compréhension sémantique</h4>
+            <p>Claude détecte des patterns que l'analyse statique classique manque : algos sous-optimaux, dépendances coûteuses, mauvaise utilisation des structures de données.</p>
+          </li>
+          <li>
+            <h4><span class="em">📐</span> Sortie structurée garantie</h4>
+            <p>Validation stricte du JSON renvoyé : 4 champs typés, longueurs exactes, plages de valeurs. Si le modèle dévie, on lève une <code>ValueError</code>.</p>
+          </li>
+          <li>
+            <h4><span class="em">🛡️</span> Robustesse aux variations</h4>
+            <p>Extraction multi-stratégie : JSON brut, blocs markdown, ou texte libre. Retry automatique sur throttling Bedrock avec délai de 2 s.</p>
+          </li>
+          <li>
+            <h4><span class="em">🔒</span> Pas de fuite de données</h4>
+            <p>Le code source n'apparaît jamais dans les résultats stockés. Seul le verdict d'analyse est écrit sur S3.</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 7 — LE CARBON SCORE (méthodologie) ══ -->
+  <section class="slide" id="s7">
+    <div class="grid-lines"></div>
+    <div class="glow glow-orange" style="top:30%;right:-100px;"></div>
+
+    <span class="chip">Méthodologie</span>
+    <h2 class="slide-title" style="margin-top:12px;">Un <em>score lisible</em>, à code couleur universel</h2>
+    <p class="slide-sub">Inspiré des feux tricolores et des Nutri-Scores : le développeur doit comprendre le verdict en moins d'une seconde, sans lire la doc.</p>
+
+    <div class="score-zones">
+      <div class="zone zone-green">
+        <div class="indicator"></div>
+        <div class="range">SCORE &lt; 40</div>
+        <h4>Code éco-responsable</h4>
+        <p>Algos efficaces, complexité maîtrisée, peu de gaspillage. Le code respire la sobriété : continuez comme ça.</p>
+      </div>
+      <div class="zone zone-orange">
+        <div class="indicator"></div>
+        <div class="range">40 ≤ SCORE ≤ 70</div>
+        <h4>Marge d'amélioration</h4>
+        <p>Quelques inefficacités identifiables : boucles imbriquées, requêtes répétées, structures sous-optimales. Quick wins disponibles.</p>
+      </div>
+      <div class="zone zone-red">
+        <div class="indicator"></div>
+        <div class="range">SCORE &gt; 70</div>
+        <h4>Forte empreinte</h4>
+        <p>Le code consomme plus que nécessaire. Priorité : appliquer les recommandations IA pour réduire l'impact rapidement.</p>
+      </div>
+    </div>
+
+    <div class="scoring-criteria">
+      <h4>Critères évalués par l'IA</h4>
+      <div class="crit-row">
+        <div class="crit">
+          <strong>Complexité algorithmique</strong>
+          O(n²) ou pire pénalisé. Récursions sans mémoïsation détectées.
+        </div>
+        <div class="crit">
+          <strong>I/O et requêtes</strong>
+          Appels réseau redondants, requêtes DB en boucle, manque de batch.
+        </div>
+        <div class="crit">
+          <strong>Mémoire</strong>
+          Allocations excessives, copies inutiles, structures inadaptées.
+        </div>
+        <div class="crit">
+          <strong>Dépendances</strong>
+          Libs lourdes pour des besoins simples, imports inutilisés.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 8 — VISION / ROADMAP ══ -->
+  <section class="slide" id="s8">
+    <div class="grid-lines"></div>
+    <div class="glow glow-green" style="bottom:-150px;left:-100px;"></div>
+
+    <div class="slide-inner">
+      <div class="left">
+        <span class="chip">Vision</span>
+        <h2 style="margin-top:14px;">La dette carbone,<br>le prochain <em>KPI dev</em></h2>
+        <p class="intro">CarbonLens est un MVP. La vraie ambition : faire entrer le score carbone dans le quotidien des équipes, comme la couverture de tests ou le linting.</p>
+        <ul class="roadmap-list">
+          <li><strong>Intégration CI/CD</strong> — analyse à chaque push, blocage si régression majeure.</li>
+          <li><strong>Badge GitHub PR</strong> — score visible dès la code review, comme un check status.</li>
+          <li><strong>Dashboard équipe</strong> — suivi de la progression projet par projet, mois après mois.</li>
+          <li><strong>Alertes régression</strong> — notification quand un commit dégrade le score d'un module.</li>
+          <li><strong>Multi-langage</strong> — extension vers Go, Rust, TypeScript, et infra-as-code (Terraform).</li>
+        </ul>
+      </div>
+      <div class="right">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-number">4%</div>
+            <div class="stat-desc">émissions mondiales<br>du numérique</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number">×3</div>
+            <div class="stat-desc">gain typique<br>sur code optimisé</div>
+          </div>
+          <div class="stat-box full">
+            <div class="stat-number">0 €</div>
+            <div class="stat-desc">coût infra au repos — pay-per-use uniquement</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SLIDE 9 — CONCLUSION ══ -->
+  <section class="slide" id="s9">
+    <div class="grid-lines"></div>
+    <div class="glow glow-green" style="top:50%;left:50%;transform:translate(-50%,-50%);"></div>
+
+    <div class="leaf">🌿</div>
+    <h2>Le meilleur code<br>est aussi <em>responsable</em></h2>
+    <p class="closing">CarbonLens — coder avec conscience, sans friction.<br>Une mesure qui change tout, dès le premier commit.</p>
+
+    <div class="divider"></div>
+    <p class="team">Équipe CarbonLens · Hackathon AWS 2025</p>
+    <div class="questions">Questions&nbsp;?</div>
+  </section>
+
+</div><!-- /#deck -->
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('cur');
+  const progress = document.getElementById('progress');
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  let current = 0;
+  const total = slides.length;
+
+  document.getElementById('tot').textContent = total;
+
+  function goTo(next) {
+    if (next < 0 || next >= total || next === current) return;
+    slides[current].classList.remove('active');
+    slides[current].classList.add('exit-left');
+    setTimeout(() => slides[current].classList.remove('exit-left'), 450);
+
+    current = next;
+    slides[current].classList.add('active');
+    counter.textContent = current + 1;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    btnPrev.disabled = current === 0;
+    btnNext.disabled = current === total - 1;
+  }
+
+  btnPrev.addEventListener('click', () => goTo(current - 1));
+  btnNext.addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   goTo(current - 1);
+    if (e.key === 'Home') goTo(0);
+    if (e.key === 'End')  goTo(total - 1);
+  });
+
+  // Init state
+  btnPrev.disabled = true;
+  progress.style.width = (1 / total * 100) + '%';
+</script>
+</body>
+</html>

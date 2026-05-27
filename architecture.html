@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarbonLens — Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #06091a;
+    --bg-soft: #0d1228;
+    --green: #00ff88;
+    --green-dim: rgba(0,255,136,0.10);
+    --green-mid: rgba(0,255,136,0.30);
+    --blue: #4cc9f0;
+    --orange: #ffb347;
+    --purple: #b794f6;
+    --white: #eaf1ff;
+    --muted: rgba(234,241,255,0.55);
+    --muted-2: rgba(234,241,255,0.32);
+    --card: rgba(255,255,255,0.035);
+    --card-strong: rgba(255,255,255,0.06);
+    --card-border: rgba(0,255,136,0.18);
+    --line: rgba(255,255,255,0.08);
+  }
+
+  html, body {
+    background: var(--bg);
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--white);
+    min-height: 100vh;
+    padding: 60px 40px;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,.025) 1px, transparent 1px);
+    background-size: 80px 80px;
+    pointer-events: none; z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: rgba(76,201,240,.06);
+    filter: blur(120px); border-radius: 50%;
+    pointer-events: none; z-index: 0;
+  }
+
+  .container {
+    max-width: 1280px; margin: 0 auto;
+    position: relative; z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    margin-bottom: 48px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    flex-wrap: wrap; gap: 20px;
+  }
+  .title-block h1 {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700; letter-spacing: -.025em;
+    line-height: 1.1; margin-bottom: 10px;
+  }
+  .title-block h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--green) 0%, var(--blue) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .title-block .subtitle {
+    font-size: .95rem; color: var(--muted); font-weight: 300;
+    max-width: 600px;
+  }
+  .legend {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    align-items: center;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: .72rem; color: var(--muted);
+    letter-spacing: .04em;
+  }
+  .legend-line {
+    width: 28px; height: 2px;
+    border-radius: 2px;
+  }
+  .legend-line.solid { background: var(--green); }
+  .legend-line.dashed {
+    background-image: linear-gradient(90deg, var(--orange) 50%, transparent 50%);
+    background-size: 8px 2px;
+  }
+  .legend-line.dotted {
+    background-image: linear-gradient(90deg, var(--purple) 50%, transparent 50%);
+    background-size: 4px 2px;
+  }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: .68rem; font-weight: 600;
+    letter-spacing: .18em; text-transform: uppercase;
+    color: var(--green);
+    padding: 6px 13px;
+    background: var(--green-dim);
+    border: 1px solid var(--card-border);
+    border-radius: 100px;
+    margin-bottom: 14px;
+  }
+  .chip::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 8px var(--green);
+  }
+
+  /* ── SECTION TITLES ── */
+  .section-title {
+    font-size: .78rem; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--green);
+    font-weight: 700; margin-bottom: 18px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--card-border), transparent);
+  }
+
+  /* ─────────────────────────────────────
+     MAIN ARCHITECTURE DIAGRAM
+  ───────────────────────────────────── */
+  .diagram-wrapper {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 50px 40px;
+    margin-bottom: 50px;
+    position: relative; overflow: hidden;
+  }
+
+  .diagram-wrapper::before {
+    content: 'AWS · us-west-2';
+    position: absolute;
+    top: 16px; right: 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem; letter-spacing: .14em;
+    color: var(--muted-2);
+  }
+
+  .arch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 40px;
+    align-items: center;
+    position: relative;
+  }
+
+  /* Layers */
+  .layer {
+    display: flex; flex-direction: column;
+    gap: 18px; align-items: center;
+    position: relative; z-index: 2;
+  }
+
+  .layer-label {
+    font-size: .65rem;
+    letter-spacing: .2em; text-transform: uppercase;
+    color: var(--muted-2); font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .actor {
+    width: 100%; max-width: 240px;
+    background: var(--bg-soft);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 20px 18px;
+    text-align: center;
+    transition: border-color .3s, transform .3s, background .3s;
+    position: relative;
+  }
+  .actor:hover {
+    border-color: var(--green);
+    transform: translateY(-2px);
+    background: rgba(0,255,136,.04);
+  }
+  .actor.user {
+    border-color: rgba(76,201,240,.3);
+    background: linear-gradient(135deg, rgba(76,201,240,.06), rgba(0,255,136,.02));
+  }
+  .actor.user:hover { border-color: var(--blue); }
+
+  .actor .icon {
+    font-size: 2.2rem; margin-bottom: 10px;
+    display: inline-flex; width: 56px; height: 56px;
+    align-items: center; justify-content: center;
+    background: var(--green-dim);
+    border-radius: 14px;
+  }
+  .actor.user .icon { background: rgba(76,201,240,.12); }
+  .actor .name {
+    font-size: .82rem; font-weight: 700;
+    color: var(--green); letter-spacing: .04em;
+    margin-bottom: 4px;
+  }
+  .actor.user .name { color: var(--blue); }
+  .actor .label {
+    font-size: .72rem; color: var(--white);
+    font-weight: 500; margin-bottom: 8px;
+  }
+  .actor .meta {
+    font-size: .68rem; color: var(--muted);
+    line-height: 1.5; font-weight: 300;
+  }
+  .actor .badge {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: .6rem; letter-spacing: .1em;
+    padding: 3px 8px; border-radius: 4px;
+    background: var(--green-dim);
+    color: var(--green); font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .actor.user .badge { background: rgba(76,201,240,.12); color: var(--blue); }
+
+  /* S3 sub-blocks */
+  .s3-bucket {
+    width: 100%;
+    background: var(--bg-soft);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 18px 16px;
+    transition: border-color .3s;
+  }
+  .s3-bucket:hover { border-color: var(--green); }
+  .s3-bucket .header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    margin-top: 0; justify-content: flex-start;
+  }
+  .s3-bucket .header .icon-sm {
+    font-size: 1.4rem;
+    display: inline-flex; width: 36px; height: 36px;
+    align-items: center; justify-content: center;
+    background: var(--green-dim); border-radius: 10px;
+  }
+  .s3-bucket .header .title {
+    font-size: .8rem; font-weight: 700;
+    color: var(--green); letter-spacing: .04em;
+  }
+  .s3-bucket .header .sub {
+    font-size: .65rem; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .s3-prefix {
+    background: rgba(255,255,255,.025);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    transition: border-color .25s;
+  }
+  .s3-prefix:hover { border-color: var(--green-mid); }
+  .s3-prefix:last-child { margin-bottom: 0; }
+  .s3-prefix .path {
+    font-size: .75rem; color: var(--white);
+    font-weight: 500; margin-bottom: 2px;
+  }
+  .s3-prefix .desc {
+    font-size: .65rem; color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 300;
+  }
+  .s3-prefix.public { border-left: 2px solid var(--green); }
+  .s3-prefix.private { border-left: 2px solid var(--orange); }
+  .s3-prefix.write { border-left: 2px solid var(--blue); }
+
+  /* SVG arrows overlay */
+  .arrows-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Flow numbers */
+  .flow-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-top: 50px;
+    padding-top: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .flow-step {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: border-color .3s, background .3s;
+  }
+  .flow-step:hover {
+    border-color: var(--green-mid);
+    background: var(--card-strong);
+  }
+  .flow-step .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem; font-weight: 700;
+    color: var(--green); letter-spacing: .08em;
+    margin-bottom: 6px;
+  }
+  .flow-step .name {
+    font-size: .82rem; color: var(--white);
+    font-weight: 600; margin-bottom: 4px;
+  }
+  .flow-step .desc {
+    font-size: .7rem; color: var(--muted);
+    line-height: 1.5; font-weight: 300;
+  }
+
+  /* ─────────────────────────────────────
+     SUB-DIAGRAMS (2 columns)
+  ───────────────────────────────────── */
+  .sub-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+    margin-bottom: 50px;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 28px 26px;
+  }
+  .panel h3 {
+    font-size: .78rem; letter-spacing: .15em;
+    text-transform: uppercase; color: var(--green);
+    font-weight: 700; margin-bottom: 18px;
+  }
+
+  /* IAM Diagram */
+  .iam-flow {
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .iam-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+  .iam-source {
+    background: var(--green-dim);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+    font-size: .72rem;
+    font-weight: 600;
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .iam-target {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--green);
+    transition: background .3s;
+  }
+  .iam-target:hover { background: var(--card-strong); }
+  .iam-target .action {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem; color: var(--green);
+    font-weight: 600; margin-bottom: 3px;
+  }
+  .iam-target .resource {
+    font-size: .7rem; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Data flow */
+  .data-flow {
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .data-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: .76rem;
+    transition: border-color .25s;
+  }
+  .data-row:hover { border-color: var(--green-mid); }
+  .data-row .from, .data-row .to {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    padding: 3px 8px; border-radius: 5px;
+    background: var(--green-dim);
+    color: var(--green); font-weight: 600;
+    white-space: nowrap;
+  }
+  .data-row .arrow {
+    color: var(--green-mid);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .data-row .payload {
+    color: var(--muted);
+    font-weight: 300; flex: 1;
+    font-size: .72rem;
+  }
+
+  /* ─────────────────────────────────────
+     SEQUENCE DIAGRAM
+  ───────────────────────────────────── */
+  .sequence {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 32px 28px;
+    overflow-x: auto;
+  }
+  .sequence h3 {
+    font-size: .78rem; letter-spacing: .15em;
+    text-transform: uppercase; color: var(--green);
+    font-weight: 700; margin-bottom: 24px;
+  }
+
+  .seq-svg {
+    width: 100%;
+    min-width: 720px;
+    height: 460px;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: .72rem; color: var(--muted-2);
+    letter-spacing: .12em; text-transform: uppercase;
+    font-weight: 400;
+  }
+  footer span { color: var(--green); }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .arch-grid { grid-template-columns: 1fr; gap: 30px; }
+    .arrows-svg { display: none; }
+    .sub-grid { grid-template-columns: 1fr; }
+    .flow-steps { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="title-block">
+      <span class="chip">Architecture technique</span>
+      <h1>Architecture <em>CarbonLens</em></h1>
+      <p class="subtitle">Pipeline serverless event-driven : du browser à Bedrock, en passant par S3 et Lambda. Pas de serveur en permanence, scalable à zéro, sécurisé par IAM least-privilege.</p>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-line solid"></div>Flux principal (HTTP/API)</div>
+      <div class="legend-item"><div class="legend-line dashed"></div>Event trigger (S3 → Lambda)</div>
+      <div class="legend-item"><div class="legend-line dotted"></div>Polling / résultat</div>
+    </div>
+  </header>
+
+  <!-- ════════ MAIN DIAGRAM ════════ -->
+  <h2 class="section-title">Vue d'ensemble</h2>
+
+  <div class="diagram-wrapper">
+    <svg class="arrows-svg" viewBox="0 0 1200 580" preserveAspectRatio="none">
+      <defs>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#00ff88"/>
+        </marker>
+        <marker id="arrow-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#ffb347"/>
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b794f6"/>
+        </marker>
+      </defs>
+
+      <!-- 1. User → S3 (upload) -->
+      <path d="M 220 180 Q 360 160, 480 200" stroke="#00ff88" stroke-width="2" fill="none" marker-end="url(#arrow-green)" opacity="0.7"/>
+      <text x="340" y="155" fill="#00ff88" font-size="11" font-family="JetBrains Mono, monospace" font-weight="600">PUT uploads/</text>
+
+      <!-- 2. S3 → Lambda (event) -->
+      <path d="M 720 220 L 880 220" stroke="#ffb347" stroke-width="2" stroke-dasharray="6,4" fill="none" marker-end="url(#arrow-orange)" opacity="0.75"/>
+      <text x="740" y="210" fill="#ffb347" font-size="11" font-family="JetBrains Mono, monospace" font-weight="600">ObjectCreated event</text>
+
+      <!-- 3. Lambda → S3 (read) -->
+      <path d="M 880 270 L 720 280" stroke="#00ff88" stroke-width="2" fill="none" marker-end="url(#arrow-green)" opacity="0.7"/>
+      <text x="740" y="300" fill="#00ff88" font-size="11" font-family="JetBrains Mono, monospace" font-weight="600">GetObject</text>
+
+      <!-- 4. Lambda → Bedrock -->
+      <path d="M 980 320 Q 1050 380, 980 440" stroke="#00ff88" stroke-width="2" fill="none" marker-end="url(#arrow-green)" opacity="0.7"/>
+      <text x="1020" y="385" fill="#00ff88" font-size="11" font-family="JetBrains Mono, monospace" font-weight="600">InvokeModel</text>
+
+      <!-- 5. Bedrock → Lambda (response) -->
+      <path d="M 880 460 Q 820 400, 880 350" stroke="#00ff88" stroke-width="2" fill="none" marker-end="url(#arrow-green)" opacity="0.5"/>
+      <text x="800" y="410" fill="#00ff88" font-size="11" font-family="JetBrains Mono, monospace" font-weight="600">JSON</text>
+
+      <!-- 6. Lambda → S3 (write result) -->
+      <path d="M 880 380 L 720 380" stroke="#00ff88" stroke-width="2" fill="none" marker-end="url(#arrow-green)" opacity="0.7"/>
+      <text x="740" y="400" fill="#00ff88" font-size="11" font-family="JetBrains Mono, monospace" font-weight="600">PutObject results/</text>
+
+      <!-- 7. User → S3 (poll) -->
+      <path d="M 480 420 Q 360 460, 220 410" stroke="#b794f6" stroke-width="2" stroke-dasharray="3,3" fill="none" marker-end="url(#arrow-purple)" opacity="0.75"/>
+      <text x="280" y="470" fill="#b794f6" font-size="11" font-family="JetBrains Mono, monospace" font-weight="600">GET results/ (poll 3s)</text>
+    </svg>
+
+    <div class="arch-grid">
+
+      <!-- COL 1 : USER -->
+      <div class="layer">
+        <div class="layer-label">Client</div>
+        <div class="actor user">
+          <div class="icon">👤</div>
+          <div class="name">USER</div>
+          <div class="label">Browser web</div>
+          <div class="meta">Upload un fichier source<br>Affiche le dashboard</div>
+          <div class="badge">vanilla JS · HTML</div>
+        </div>
+      </div>
+
+      <!-- COL 2 : S3 BUCKET -->
+      <div class="layer">
+        <div class="layer-label">Storage / Hosting</div>
+        <div class="s3-bucket">
+          <div class="header">
+            <div class="icon-sm">🪣</div>
+            <div>
+              <div class="title">S3 BUCKET</div>
+              <div class="sub">carbon-lens-bucket</div>
+            </div>
+          </div>
+          <div class="s3-prefix public">
+            <div class="path">/ (root)</div>
+            <div class="desc">index.html · style.css · app.js (public read)</div>
+          </div>
+          <div class="s3-prefix write">
+            <div class="path">uploads/</div>
+            <div class="desc">PUT public · GET denied</div>
+          </div>
+          <div class="s3-prefix public">
+            <div class="path">results/</div>
+            <div class="desc">GET public (lecture seule)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COL 3 : COMPUTE + AI -->
+      <div class="layer">
+        <div class="layer-label">Processing</div>
+        <div class="actor">
+          <div class="icon">λ</div>
+          <div class="name">LAMBDA</div>
+          <div class="label">Orchestrateur</div>
+          <div class="meta">Python 3.12 · 1024 MB<br>Validate · Invoke · Persist</div>
+          <div class="badge">lambda_function.py</div>
+        </div>
+        <div class="actor">
+          <div class="icon">🤖</div>
+          <div class="name">BEDROCK</div>
+          <div class="label">Claude Sonnet 4.5</div>
+          <div class="meta">max_tokens 1024<br>Retry sur throttling (×1, 2s)</div>
+          <div class="badge">anthropic.claude-sonnet-4-5</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Flow steps -->
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="num">STEP 01</div>
+        <div class="name">Upload fichier</div>
+        <div class="desc">Le browser PUT le code source dans <code style="color:var(--green);font-family:'JetBrains Mono',monospace;">uploads/{filename}</code></div>
+      </div>
+      <div class="flow-step">
+        <div class="num">STEP 02</div>
+        <div class="name">Trigger Lambda</div>
+        <div class="desc">S3 émet un event <code style="color:var(--orange);font-family:'JetBrains Mono',monospace;">ObjectCreated:Put</code> qui invoque la Lambda</div>
+      </div>
+      <div class="flow-step">
+        <div class="num">STEP 03</div>
+        <div class="name">Analyse IA</div>
+        <div class="desc">Lambda lit le fichier, construit le prompt et appelle Bedrock pour analyse sémantique</div>
+      </div>
+      <div class="flow-step">
+        <div class="num">STEP 04</div>
+        <div class="name">Render dashboard</div>
+        <div class="desc">Frontend poll <code style="color:var(--purple);font-family:'JetBrains Mono',monospace;">results/</code> et affiche le score, issues et quick wins</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════════ SUB DIAGRAMS ════════ -->
+  <h2 class="section-title">Sécurité &amp; flux de données</h2>
+
+  <div class="sub-grid">
+
+    <!-- IAM Permissions -->
+    <div class="panel">
+      <h3>🔐 IAM Least-Privilege</h3>
+
+      <div class="iam-flow">
+        <div class="iam-row">
+          <div class="iam-source">Lambda<br>Role</div>
+          <div class="iam-target">
+            <div class="action">s3:GetObject</div>
+            <div class="resource">arn:aws:s3:::bucket/uploads/*</div>
+          </div>
+        </div>
+        <div class="iam-row">
+          <div class="iam-source">Lambda<br>Role</div>
+          <div class="iam-target">
+            <div class="action">s3:PutObject</div>
+            <div class="resource">arn:aws:s3:::bucket/results/*</div>
+          </div>
+        </div>
+        <div class="iam-row">
+          <div class="iam-source">Lambda<br>Role</div>
+          <div class="iam-target">
+            <div class="action">bedrock:InvokeModel</div>
+            <div class="resource">claude-sonnet-4-5-20250514</div>
+          </div>
+        </div>
+        <div class="iam-row">
+          <div class="iam-source">Public<br>(anon)</div>
+          <div class="iam-target" style="border-left-color:var(--blue);">
+            <div class="action" style="color:var(--blue);">s3:PutObject</div>
+            <div class="resource">bucket/uploads/*</div>
+          </div>
+        </div>
+        <div class="iam-row">
+          <div class="iam-source">Public<br>(anon)</div>
+          <div class="iam-target" style="border-left-color:var(--blue);">
+            <div class="action" style="color:var(--blue);">s3:GetObject</div>
+            <div class="resource">bucket/results/* &nbsp;+ assets racine</div>
+          </div>
+        </div>
+        <div class="iam-row">
+          <div class="iam-source" style="background:rgba(255,94,122,.1);color:#ff5e7a;">DENY</div>
+          <div class="iam-target" style="border-left-color:#ff5e7a;">
+            <div class="action" style="color:#ff5e7a;">s3:GetObject</div>
+            <div class="resource">bucket/uploads/* (privé)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Data shapes -->
+    <div class="panel">
+      <h3>📦 Flux de données</h3>
+
+      <div class="data-flow">
+        <div class="data-row">
+          <span class="from">Browser</span><span class="arrow">─►</span><span class="to">S3</span>
+          <span class="payload">code source UTF-8 · max 100 KB</span>
+        </div>
+        <div class="data-row">
+          <span class="from">S3</span><span class="arrow">─►</span><span class="to">Lambda</span>
+          <span class="payload">S3 event · bucket + object key</span>
+        </div>
+        <div class="data-row">
+          <span class="from">Lambda</span><span class="arrow">─►</span><span class="to">S3</span>
+          <span class="payload">GetObject ⇒ contenu fichier brut</span>
+        </div>
+        <div class="data-row">
+          <span class="from">Lambda</span><span class="arrow">─►</span><span class="to">Bedrock</span>
+          <span class="payload">prompt + code (1 user message)</span>
+        </div>
+        <div class="data-row">
+          <span class="from">Bedrock</span><span class="arrow">─►</span><span class="to">Lambda</span>
+          <span class="payload">JSON : score · issues · co2 · wins</span>
+        </div>
+        <div class="data-row">
+          <span class="from">Lambda</span><span class="arrow">─►</span><span class="to">S3</span>
+          <span class="payload">PutObject results/{file}_result.json</span>
+        </div>
+        <div class="data-row">
+          <span class="from">Browser</span><span class="arrow">─►</span><span class="to">S3</span>
+          <span class="payload">GET résultat (poll 3s, max 20×)</span>
+        </div>
+        <div class="data-row" style="border-color:rgba(255,179,71,.3);background:rgba(255,179,71,.04);">
+          <span class="from" style="background:rgba(255,179,71,.12);color:var(--orange);">Erreur</span>
+          <span class="arrow">─►</span>
+          <span class="to" style="background:rgba(255,179,71,.12);color:var(--orange);">S3</span>
+          <span class="payload">ErrorResult JSON · error · message · ts ISO 8601</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════════ SEQUENCE DIAGRAM ════════ -->
+  <h2 class="section-title">Diagramme de séquence — chemin nominal</h2>
+
+  <div class="sequence">
+    <h3>⏱️ Timeline d'une analyse</h3>
+
+    <svg class="seq-svg" viewBox="0 0 800 460" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="seq-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#00ff88"/>
+        </marker>
+        <marker id="seq-arrow-orange" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#ffb347"/>
+        </marker>
+        <marker id="seq-arrow-purple" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#b794f6"/>
+        </marker>
+      </defs>
+
+      <!-- Lifelines -->
+      <!-- Browser -->
+      <rect x="40" y="20" width="120" height="38" rx="8" fill="rgba(76,201,240,0.1)" stroke="#4cc9f0" stroke-width="1"/>
+      <text x="100" y="44" fill="#4cc9f0" font-size="12" font-weight="700" text-anchor="middle" font-family="Space Grotesk">BROWSER</text>
+      <line x1="100" y1="58" x2="100" y2="430" stroke="#4cc9f0" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+
+      <!-- S3 -->
+      <rect x="220" y="20" width="120" height="38" rx="8" fill="rgba(0,255,136,0.1)" stroke="#00ff88" stroke-width="1"/>
+      <text x="280" y="44" fill="#00ff88" font-size="12" font-weight="700" text-anchor="middle" font-family="Space Grotesk">S3 BUCKET</text>
+      <line x1="280" y1="58" x2="280" y2="430" stroke="#00ff88" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+
+      <!-- Lambda -->
+      <rect x="400" y="20" width="120" height="38" rx="8" fill="rgba(0,255,136,0.1)" stroke="#00ff88" stroke-width="1"/>
+      <text x="460" y="44" fill="#00ff88" font-size="12" font-weight="700" text-anchor="middle" font-family="Space Grotesk">LAMBDA</text>
+      <line x1="460" y1="58" x2="460" y2="430" stroke="#00ff88" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+
+      <!-- Bedrock -->
+      <rect x="580" y="20" width="180" height="38" rx="8" fill="rgba(183,148,246,0.1)" stroke="#b794f6" stroke-width="1"/>
+      <text x="670" y="44" fill="#b794f6" font-size="12" font-weight="700" text-anchor="middle" font-family="Space Grotesk">BEDROCK / CLAUDE</text>
+      <line x1="670" y1="58" x2="670" y2="430" stroke="#b794f6" stroke-width="1" stroke-dasharray="3,3" opacity="0.4"/>
+
+      <!-- Step 1: Browser → S3 -->
+      <line x1="100" y1="90" x2="280" y2="90" stroke="#00ff88" stroke-width="2" marker-end="url(#seq-arrow)"/>
+      <text x="190" y="82" fill="#eaf1ff" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">1. PUT uploads/{file}</text>
+
+      <!-- S3 activation block -->
+      <rect x="275" y="100" width="10" height="290" fill="rgba(0,255,136,0.15)" stroke="#00ff88" stroke-width="0.5"/>
+
+      <!-- Step 2: S3 → Lambda (event) -->
+      <line x1="280" y1="135" x2="460" y2="135" stroke="#ffb347" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#seq-arrow-orange)"/>
+      <text x="370" y="127" fill="#ffb347" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">2. ObjectCreated event</text>
+
+      <!-- Lambda activation -->
+      <rect x="455" y="145" width="10" height="200" fill="rgba(0,255,136,0.15)" stroke="#00ff88" stroke-width="0.5"/>
+
+      <!-- Step 3: Lambda → S3 (read) -->
+      <line x1="460" y1="170" x2="280" y2="170" stroke="#00ff88" stroke-width="2" marker-end="url(#seq-arrow)"/>
+      <text x="370" y="162" fill="#eaf1ff" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">3. GetObject(uploads/{file})</text>
+
+      <!-- Step 3 return -->
+      <line x1="280" y1="200" x2="460" y2="200" stroke="#00ff88" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#seq-arrow)" opacity="0.6"/>
+      <text x="370" y="192" fill="#eaf1ff" font-size="10" text-anchor="middle" font-family="JetBrains Mono, monospace" opacity="0.7">↩ source code (UTF-8)</text>
+
+      <!-- Self-call: validate -->
+      <path d="M 460 215 q 30 0 30 15 q 0 15 -30 15" stroke="#00ff88" stroke-width="1.5" fill="none" marker-end="url(#seq-arrow)"/>
+      <text x="525" y="232" fill="#00ff88" font-size="10" font-family="JetBrains Mono, monospace">validate size, UTF-8</text>
+
+      <!-- Step 4: Lambda → Bedrock -->
+      <line x1="465" y1="265" x2="670" y2="265" stroke="#00ff88" stroke-width="2" marker-end="url(#seq-arrow)"/>
+      <text x="567" y="257" fill="#eaf1ff" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">4. InvokeModel(prompt + code)</text>
+
+      <!-- Bedrock activation -->
+      <rect x="665" y="275" width="10" height="40" fill="rgba(183,148,246,0.15)" stroke="#b794f6" stroke-width="0.5"/>
+
+      <!-- Step 5: Bedrock → Lambda -->
+      <line x1="670" y1="305" x2="465" y2="305" stroke="#b794f6" stroke-width="2" marker-end="url(#seq-arrow-purple)"/>
+      <text x="567" y="297" fill="#b794f6" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">5. JSON CarbonResult</text>
+
+      <!-- Step 6: Lambda → S3 (write) -->
+      <line x1="460" y1="335" x2="280" y2="335" stroke="#00ff88" stroke-width="2" marker-end="url(#seq-arrow)"/>
+      <text x="370" y="327" fill="#eaf1ff" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">6. PutObject(results/{file}_result.json)</text>
+
+      <!-- Step 7: Browser polls (loop indicator) -->
+      <rect x="60" y="360" width="240" height="50" rx="6" fill="none" stroke="#b794f6" stroke-width="1" stroke-dasharray="3,2" opacity="0.5"/>
+      <text x="70" y="356" fill="#b794f6" font-size="9" font-family="JetBrains Mono, monospace">loop [every 3s, max 20×]</text>
+
+      <line x1="100" y1="380" x2="280" y2="380" stroke="#b794f6" stroke-width="2" stroke-dasharray="3,3" marker-end="url(#seq-arrow-purple)"/>
+      <text x="190" y="372" fill="#b794f6" font-size="11" text-anchor="middle" font-family="JetBrains Mono, monospace">7. GET results/{file}_result.json</text>
+
+      <line x1="280" y1="402" x2="100" y2="402" stroke="#b794f6" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#seq-arrow-purple)" opacity="0.6"/>
+      <text x="190" y="397" fill="#b794f6" font-size="10" text-anchor="middle" font-family="JetBrains Mono, monospace" opacity="0.7">↩ 200 + JSON (or 404)</text>
+
+      <!-- Final state -->
+      <text x="100" y="448" fill="#00ff88" font-size="10" text-anchor="middle" font-weight="600" font-family="Space Grotesk">✓ Dashboard rendu</text>
+    </svg>
+  </div>
+
+  <footer>
+    CarbonLens · Architecture serverless event-driven · <span>AWS Hackathon 2025</span>
+  </footer>
+
+</div>
+
+</body>
+</html>
