@@ -1,0 +1,106 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  CarbonLens S3 Bucket Configuration
+  Configures static website hosting, bucket policy, and CORS for the CarbonLens application.
+
+Parameters:
+  BucketName:
+    Type: String
+    Default: carbon-lens-bucket
+    Description: Name of the S3 bucket for CarbonLens application
+
+Resources:
+  CarbonLensBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      WebsiteConfiguration:
+        IndexDocument: index.html
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - !Sub 'http://${BucketName}.s3-website-${AWS::Region}.amazonaws.com'
+              - !Sub 'http://${BucketName}.s3-website.${AWS::Region}.amazonaws.com'
+            AllowedMethods:
+              - GET
+              - PUT
+            AllowedHeaders:
+              - Content-Type
+              - x-amz-content-sha256
+              - x-amz-date
+              - x-amz-security-token
+            MaxAge: 3600
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+
+  CarbonLensBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref CarbonLensBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          # Allow public read access to static assets
+          - Sid: PublicReadStaticAssets
+            Effect: Allow
+            Principal: '*'
+            Action: 's3:GetObject'
+            Resource:
+              - !Sub 'arn:aws:s3:::${BucketName}/index.html'
+              - !Sub 'arn:aws:s3:::${BucketName}/style.css'
+              - !Sub 'arn:aws:s3:::${BucketName}/app.js'
+
+          # Allow public read access to results prefix
+          - Sid: PublicReadResults
+            Effect: Allow
+            Principal: '*'
+            Action: 's3:GetObject'
+            Resource:
+              - !Sub 'arn:aws:s3:::${BucketName}/results/*'
+
+          # Explicitly deny public read access to uploads prefix
+          - Sid: DenyPublicReadUploads
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:GetObject'
+            Resource:
+              - !Sub 'arn:aws:s3:::${BucketName}/uploads/*'
+            Condition:
+              StringNotLike:
+                'aws:PrincipalArn': !Sub 'arn:aws:iam::${AWS::AccountId}:*'
+
+          # Allow unauthenticated PUT to uploads prefix
+          - Sid: AllowPublicPutUploads
+            Effect: Allow
+            Principal: '*'
+            Action: 's3:PutObject'
+            Resource:
+              - !Sub 'arn:aws:s3:::${BucketName}/uploads/*'
+
+Outputs:
+  BucketArn:
+    Description: ARN of the CarbonLens S3 bucket
+    Value: !GetAtt CarbonLensBucket.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-BucketArn'
+
+  BucketName:
+    Description: Name of the CarbonLens S3 bucket
+    Value: !Ref CarbonLensBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-BucketName'
+
+  WebsiteURL:
+    Description: URL of the S3 static website
+    Value: !GetAtt CarbonLensBucket.WebsiteURL
+    Export:
+      Name: !Sub '${AWS::StackName}-WebsiteURL'
+
+  BucketDomainName:
+    Description: Domain name of the S3 bucket
+    Value: !GetAtt CarbonLensBucket.DomainName
+    Export:
+      Name: !Sub '${AWS::StackName}-BucketDomainName'
